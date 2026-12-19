@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will this street vendor repay a loan?</title>
+<style>
+  :root{
+    --bg:#05070d; --card:#0b1020; --line:#26314f; --blue:#8fd3f4; --mpink:#ff7ad9; --text:#e8ecf5; --mute:#9aa7c4;
+    --amber:#ffb81c; --teal:#4cc9f0; --pink:#ff6b9d; --green:#5ee2a0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header,main,footer{max-width:900px;margin:0 auto;padding:0 20px}
+  header{padding-top:42px;padding-bottom:10px}
+  h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+  h1{font-size:clamp(28px,5vw,44px)}
+  h2{font-size:24px;margin-bottom:6px}
+  .sub{color:var(--mute);margin:8px 0 0;font-size:18px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:22px 0}
+  .step{color:var(--amber);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  p{margin:8px 0}
+  .mute{color:var(--mute)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .toggles{display:grid;gap:10px;margin:14px 0}
+  .toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#10172b}
+  .toggle input{width:20px;height:20px;accent-color:var(--amber)}
+  .toggle small{display:block;color:var(--mute)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{padding:5px 4px;border-bottom:1px solid var(--line)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .verdict{font-size:26px;font-weight:800;margin:8px 0 2px}
+  .yes{color:var(--green)} .no{color:var(--pink)}
+  .bar{height:14px;border-radius:7px;background:#10172b;border:1px solid var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--amber),var(--green))}
+  .pct{font-size:44px;font-weight:800;line-height:1.1}
+  button,select{font:inherit;border-radius:10px;border:1px solid var(--line);background:#10172b;color:var(--text);padding:9px 14px}
+  button{cursor:pointer}
+  button.primary{background:var(--amber);color:#1a1300;border-color:var(--amber);font-weight:700}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  canvas{width:100%;height:230px;background:#10172b;border:1px solid var(--line);border-radius:12px;display:block}
+  .wrow{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+  .track{position:relative;height:16px;background:#10172b;border:1px solid var(--line);border-radius:8px}
+  .track .mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mute)}
+  .track .fill{position:absolute;top:2px;bottom:2px;border-radius:6px}
+  .track .mark{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;border-radius:2px}
+
+  .vhead{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 16px}
+  .vthumb{width:64px;height:64px;border-radius:10px;border:2px solid var(--blue);background:#0d2236;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--blue);font-size:15px}
+  .vmeta{color:var(--mute);line-height:1.4}
+  .vmeta b{font-weight:700}
+  button.next{border-color:var(--blue);border-radius:999px;padding:10px 18px;background:transparent}
+  .mrow{display:grid;grid-template-columns:minmax(120px,1fr) 78px 46px 96px 84px;gap:8px;align-items:center;margin:11px 0}
+  .mname{text-align:right}
+  .pill{border:1px solid var(--blue);border-radius:10px;background:#0d1626;color:#fff;font-weight:800;text-align:center;padding:9px 6px}
+  .pill.fixed{cursor:default}
+  button.pill{cursor:pointer}
+  .times{color:var(--mute);white-space:nowrap}
+  .wpill{background:var(--blue);color:#06121c;border-radius:999px;font-weight:800;text-align:right;padding:9px 14px;font-variant-numeric:tabular-nums}
+  .eq{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .eq.pos{color:var(--blue)} .eq.neg{color:var(--mpink)} .eq.zero{color:var(--mute)}
+  .sumrow{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+  .circ{width:56px;height:56px;border-radius:50%;border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:28px;background:#0d1626}
+  .zlab{text-align:center;font-weight:800;margin-top:6px}
+  .chance{font-size:48px;font-weight:800;color:var(--mpink);line-height:1;border-bottom:6px solid var(--mpink);padding-bottom:6px;display:inline-block}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin-top:14px}
+  .legend i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+  @media(max-width:560px){.mrow{grid-template-columns:1fr 60px 34px 78px 70px;gap:5px;font-size:14px}.pill,.wpill{padding:8px 6px}}
+  .defs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+  .defs b{display:block}
+  .defs span{color:var(--mute);font-size:14px}
+  @media(max-width:720px){.defs{grid-template-columns:1fr 1fr}}
+  .note{border-left:4px solid var(--amber);background:#10172b;padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+  .stat{display:inline-block;margin:6px 18px 6px 0}
+  .stat b{display:block;font-size:26px}
+  footer{padding-bottom:50px;color:var(--mute);font-size:14px}
+  a{color:var(--teal)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Will this street vendor repay a loan?</h1>
+  <p class="sub">My project: turning four facts about a street vendor into the chance that they repay a loan.</p>
+</header>
+
+<noscript><main><section>This page needs JavaScript to run the machine.</section></main></noscript>
+
+<main>
+  <section id="s-data">
+    <h2>How the data was gathered</h2>
+    <p>I did not collect this data myself. I used the published results of a survey by Jain and Singh (2026), who interviewed <b>2,922 street vendors</b> selling vegetables, fruit and street food in <b>206 marketplaces</b> across <b>40 wards</b> of Patna, India. It tells me how common four things are among these vendors, and I chose those four things as the clues for my model.</p>
+    <div class="defs">
+      <div><b>over 10 years</b><span>has been vending for more than ten years (52% of vendors)</span></div>
+      <div><b>attended school</b><span>went to school at all (71.3%; 28.7% never did)</span></div>
+      <div><b>digital payments</b><span>takes payments by UPI or apps like Paytm (88%)</span></div>
+      <div><b>profit above median</b><span>earns more than Rs 500 a day, the middle vendor</span></div>
+    </div>
+    <p>From these shares I build <b>2,922 practice vendors</b>, each with the four clues set to match the survey. The study did not record who repaid a loan, so I <b>simulated</b> each vendor&rsquo;s &ldquo;repaid / did not repay&rdquo; label from weights I picked by reasoning (see the honest part at the bottom). My question for the rest of the page is: <b>can a machine, given only the four clues and the labels, find those weights again by itself?</b></p>
+    <p><b>How I start:</b> before the machine learns anything, I set 1 in 5 vendors aside as a test set. That is 584 of the 2,922 vendors (2,922 &divide; 5, rounded down), locked away until the very end. The machine practises on the other 2,338. At the end I open the 584 once and compare its accuracy with the baseline of always guessing the common answer (about 50%). Testing on vendors it has already practised on would not show whether it really learned.</p>
+    <div class="note"><b>My plan:</b> Step 1, meet one vendor and see how clues become a chance. Step 2, let the machine learn the weights by climbing the log-likelihood hill. Step 3, test it once on vendors it has never seen.</div>
+  </section>
+
+  <section id="s-vendor">
+    <div class="step">Step 1 &middot; Meet a vendor</div>
+    <h2>The vendor machine</h2>
+    <p class="mute">Each clue is 1 (yes) or 0 (no). Multiply it by its weight &theta; to get its push on the score. Add the pushes, and the sigmoid turns the total into a chance. Tap a Yes/No to change the clue yourself.</p>
+    <div class="vhead">
+      <div class="vthumb" id="vthumb">#0</div>
+      <div class="vmeta" id="vmeta"></div>
+      <button class="next" id="next">next example &rarr;</button>
+    </div>
+    <div id="mrows"></div>
+    <div class="sumrow">
+      <div><div class="circ">+</div><div class="zlab" id="zlab">0.00</div></div>
+      <span class="mute">&rarr;</span>
+      <div class="circ" aria-label="sigmoid"><svg width="34" height="24" viewBox="0 0 34 24"><path d="M2 21 C12 21 12 3 17 12 C22 21 22 3 32 3" fill="none" stroke="#fff" stroke-width="2.2"/></svg></div>
+      <span class="mute">&rarr;</span>
+      <div style="text-align:center"><div class="chance" id="chance">0.50</div><div class="mute" style="font-size:13px;margin-top:6px">this vendor&rsquo;s chance of repaying</div></div>
+    </div>
+    <div class="verdict" id="verdict" style="text-align:center">&nbsp;</div>
+    <div class="legend"><span><i style="border-color:#8fd3f4"></i>pushes toward repaying</span><span><i style="border-color:#ff7ad9"></i>pushes away from repaying</span><span><i style="border-color:#9aa7c4;border-top-style:dashed"></i>adds 0</span></div>
+    <div class="note" id="vendorNote"></div>
+  </section>
+
+  <section id="s-learn">
+    <div class="step">Step 2 &middot; Let the machine learn</div>
+    <h2>Climb the hill</h2>
+    <p class="mute">Right now every weight is 0, so every vendor gets 50%. My machine gets 2,338 practice vendors with known answers. It scores itself by how likely it thinks the <i>true</i> answers are (the average log-likelihood), then nudges every weight a small step uphill, again and again.</p>
+    <div class="row">
+      <label for="lr">Step size:</label>
+      <select id="lr">
+        <option value="0.3">Small (0.3): slow and careful</option>
+        <option value="2" selected>Good (2): steady climb</option>
+        <option value="4">Too big (4): overshoots</option>
+      </select>
+      <button class="primary" id="climb">Climb 300 steps</button>
+      <button id="chosen">Use my chosen weights</button>
+      <button id="reset">Reset to zero</button>
+    </div>
+    <canvas id="chart" aria-label="Average log-likelihood over steps"></canvas>
+    <div class="mute" id="chartCap" style="margin-top:6px"></div>
+    <h2 style="font-size:19px;margin-top:18px">What the machine believes</h2>
+    <p class="mute" style="margin-top:0">Bars show the current weight (right = raises the chance, left = lowers it). The white tick is the weight I chose by reasoning.</p>
+    <div id="weights"></div>
+  </section>
+
+  <section id="s-test">
+    <div class="step">Step 3 &middot; Test it, once</div>
+    <h2>Open the locked test set</h2>
+    <p class="mute">I locked away 584 vendors and the machine never practises on them. Open them <b>once</b>, when you are happy with the climb. Reload the page to start over.</p>
+    <div class="row"><button class="primary" id="open">Open the locked test set</button></div>
+    <div id="testOut" aria-live="polite"></div>
+  </section>
+
+  <section id="s-honest">
+    <div class="step">The honest part</div>
+    <h2>What is real and what is not</h2>
+    <p><b>Real:</b> four published figures from the survey of 2,922 street vendors in Patna that I used: 52% have vended for over 10 years, 28.7% never attended school (so 71.3% did), 88% use digital payments, and the median daily profit is Rs 500 (so half earn more).</p>
+    <p><b>Simulated:</b> the vendors on this page are made up by me to match those shares, and whether each one &ldquo;repays&rdquo; is drawn from my chosen weights. The Patna study has no repayment data, and I could not find a link to its raw data.</p>
+    <p><b>Assumed:</b> the weights I used to create the practice labels are my own assumptions, based on what I am building: a model of whether a street vendor will repay a loan. They are not findings.</p>
+    <table>
+      <tr><td><b>Bias (&theta;<sub>0</sub>) &minus;1.7</b></td><td>A vendor I know nothing about starts out unlikely to repay (about 15%). Each clue has to earn the chance upward.</td></tr>
+      <tr><td><b>Over 10 years +0.9</b></td><td>A long record shows the business survives, so a lender can trust it will keep earning.</td></tr>
+      <tr><td><b>Attended school +0.3</b></td><td>Reading and arithmetic help with keeping accounts, but I think this matters least.</td></tr>
+      <tr><td><b>Digital payments +0.6</b></td><td>Payments leave a trail that a lender can check.</td></tr>
+      <tr><td><b>Profit above median +1.0</b></td><td>Repayment comes out of profit, so I gave it the largest weight.</td></tr>
+    </table>
+    <p>This is common-sense reasoning, and nothing in the Patna survey backs it up. Other numbers would make the page work equally well, because these weights only create the practice labels. Real weights could only come from real repayment labels, which is why this project shows the method and not the truth about real vendors.</p>
+    <div class="note">So this project shows how the <b>method</b> works. It says nothing about how real vendors actually repay, and a real lender would need real loan data and would have to care about fairness.</div>
+  </section>
+</main>
+
+<footer>
+  <p>Source: Jain, M. and Singh, L. (2026), <i>Embedded Livelihoods: The Structure of Street Vending Markets in India</i>, IGC Working Paper IND-24103. AI use: I used Claude (Anthropic) to help me learn the maths and to write the code and text. I chose the question and the four clues, and I am responsible for what I submit. This page makes its own random vendors, so its numbers differ a little from my PDF writeup.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var CLUES = [
+    ["Over 10 years in business", "A long record shows the business survives"],
+    ["Attended school", "Reading and arithmetic help a little"],
+    ["Uses digital payments", "Leaves a payment trail a lender can check"],
+    ["Daily profit above the median", "Repayment comes out of profit"]
+  ];
+  var NAMES = ["Bias (starting point)"].concat(CLUES.map(function(c){return c[0];}));
+  var SHARES = [0.52, 0.713, 0.88, 0.50];       // Patna survey, published figures
+  var ASSUMED = [-1.7, 0.9, 0.3, 0.6, 1.0];     // chosen by reasoning, not learned
+  var K = 5, N = 2922, STEPS = 300;
+
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function sig(z){return 1/(1+Math.exp(-Math.max(-30,Math.min(30,z))));}
+
+  // ---- simulated vendors (made up to match the Patna shares)
+  var rng = mulberry32(2026), X = [], Y = [], i, j;
+  for(i=0;i<N;i++){
+    var x=[1]; for(j=0;j<4;j++) x.push(rng()<SHARES[j]?1:0);
+    var z=0; for(j=0;j<K;j++) z+=ASSUMED[j]*x[j];
+    X.push(x); Y.push(rng()<sig(z)?1:0);
+  }
+  var idx=[]; for(i=0;i<N;i++) idx.push(i);
+  for(i=N-1;i>0;i--){var k=Math.floor(rng()*(i+1)); var t=idx[i]; idx[i]=idx[k]; idx[k]=t;}
+  var nTest=Math.floor(N/5), testIdx=idx.slice(0,nTest), trainIdx=idx.slice(nTest);
+
+  function score(th,x){var z=0;for(var q=0;q<K;q++)z+=th[q]*x[q];return z;}
+  function avgLL(th,ids){
+    var s=0;
+    for(var a=0;a<ids.length;a++){
+      var p=Math.min(1-1e-12,Math.max(1e-12,sig(score(th,X[ids[a]]))));
+      s+=Y[ids[a]]?Math.log(p):Math.log(1-p);
+    }
+    return s/ids.length;
+  }
+  function stepOnce(lr){
+    var g=[0,0,0,0,0];
+    for(var a=0;a<trainIdx.length;a++){
+      var x=X[trainIdx[a]], e=Y[trainIdx[a]]-sig(score(th,x));
+      for(var q=0;q<K;q++) g[q]+=e*x[q];
+    }
+    for(var b=0;b<K;b++) th[b]+=lr*g[b]/trainIdx.length;
+    hist.push(avgLL(th,trainIdx));
+  }
+  function accuracy(w,ids){var c=0;for(var a=0;a<ids.length;a++){c+=((sig(score(w,X[ids[a]]))>=0.5)===(Y[ids[a]]===1))?1:0;}return c/ids.length;}
+  function auc(w,ids){
+    var arr=ids.map(function(id){return [sig(score(w,X[id])),Y[id]];}).sort(function(p,q){return p[0]-q[0];});
+    var n=arr.length, r=new Array(n), a=0;
+    while(a<n){var b=a; while(b+1<n&&arr[b+1][0]===arr[a][0]) b++; var avg=(a+b)/2+1; for(var c=a;c<=b;c++) r[c]=avg; a=b+1;}
+    var sp=0,np=0; for(var d=0;d<n;d++) if(arr[d][1]){sp+=r[d];np++;}
+    return (sp-np*(np+1)/2)/(np*(n-np));
+  }
+
+  var th=[0,0,0,0,0], hist=[avgLL(th,trainIdx)], animating=false, testOpened=false;
+  var picked=[false,false,false,false];
+
+  // ---- build the machine rows
+  var mrows=document.getElementById("mrows"), curId=null, edited=false;
+  (function(){
+    var h="";
+    for(var q=0;q<K;q++){
+      h+='<div class="mrow"><div class="mname">'+(q===0?"bias":CLUES[q-1][0])+'</div>'+
+        (q===0?'<div class="pill fixed">1</div>':'<button class="pill" id="in'+q+'" title="'+CLUES[q-1][1]+'">No</button>')+
+        '<div class="times">&times; &theta;<sub>'+q+'</sub></div><div class="wpill" id="th'+q+'"></div><div class="eq" id="ct'+q+'"></div></div>';
+    }
+    mrows.innerHTML=h;
+    for(var r=1;r<K;r++)(function(r){
+      document.getElementById("in"+r).addEventListener("click",function(){picked[r-1]=!picked[r-1];edited=true;render();});
+    })(r);
+  })();
+  function loadVendor(id){
+    curId=id; edited=false;
+    for(var q=0;q<4;q++) picked[q]=X[id][q+1]===1;
+    render();
+  }
+  document.getElementById("next").addEventListener("click",function(){
+    loadVendor(trainIdx[Math.floor(rng()*trainIdx.length)]);
+  });
+
+  function vendorX(){return [1].concat(picked.map(function(b){return b?1:0;}));}
+
+  function render(){
+    var x=vendorX(), z=score(th,x), p=sig(z), q;
+    for(q=0;q<K;q++){
+      var c=th[q]*x[q];
+      document.getElementById("th"+q).textContent=(th[q]<0?"\u2212":"")+Math.abs(th[q]).toFixed(2);
+      var e=document.getElementById("ct"+q);
+      e.textContent="= "+(c<0?"\u2212":"")+Math.abs(c).toFixed(2);
+      e.className="eq "+(c>0.0005?"pos":c<-0.0005?"neg":"zero");
+      if(q>0) document.getElementById("in"+q).textContent=x[q]?"Yes":"No";
+    }
+    document.getElementById("zlab").textContent=(z<0?"\u2212":"")+Math.abs(z).toFixed(2);
+    document.getElementById("chance").textContent=p.toFixed(2);
+    document.getElementById("vthumb").textContent=edited||curId===null?"you":"#"+(curId+1);
+    var label=curId!==null&&!edited?(Y[curId]?'<b style="color:#5ee2a0">repaid</b>':'<b style="color:#ff7ad9">did not repay</b>'):null;
+    document.getElementById("vmeta").innerHTML=label?("This vendor, #"+(curId+1)+"<br>label: "+label):"A vendor you built yourself<br>(no true label)";
+    var v=document.getElementById("verdict");
+    var untrained=th.every(function(w){return w===0;});
+    if(untrained){v.textContent="NOT TRAINED YET";v.className="verdict mute";}
+    else if(p>=0.5){v.textContent="LOAN GIVEN";v.className="verdict yes";}
+    else{v.textContent="LOAN NOT GIVEN";v.className="verdict no";}
+    v.style.textAlign="center";
+    var note;
+    if(untrained) note="Every weight is still 0, so every vendor gets exactly 0.50. Go to Step 2 and press <b>Climb</b>.";
+    else if(label){
+      var right=(p>=0.5)===(Y[curId]===1);
+      note="The machine says <b>"+(p>=0.5?"LOAN GIVEN":"LOAN NOT GIVEN")+"</b>; the true answer for this vendor was <b>"+(Y[curId]?"repaid":"did not repay")+"</b>, so it is "+(right?"right":"wrong")+" here. Press <b>next example</b> a few times: it will not always be right, because repayment is noisy.";
+    } else note="Approve when the chance is 0.50 or more. Tap the Yes/No buttons to see which clue moves the chance most.";
+    document.getElementById("vendorNote").innerHTML=note;
+    drawWeights(); drawChart();
+  }
+
+  function drawWeights(){
+    var html="";
+    for(var q=0;q<K;q++){
+      var w=th[q], half=Math.min(Math.abs(w)/3,1)*50, left=w>=0?50:50-half;
+      var mk=50+Math.max(-3,Math.min(3,ASSUMED[q]))/3*50;
+      html+='<div class="wrow"><div>'+NAMES[q]+'</div><div class="track"><div class="mid"></div>'+
+        '<div class="fill" style="left:'+left+'%;width:'+half+'%;background:'+(w>=0?"#8fd3f4":"#ff7ad9")+'"></div>'+
+        '<div class="mark" title="my chosen weight" style="left:calc('+mk+'% - 1px)"></div></div>'+
+        '<div class="num" style="text-align:right">'+(w>=0?"+":"")+w.toFixed(2)+'</div></div>';
+    }
+    document.getElementById("weights").innerHTML=html;
+  }
+
+  function drawChart(){
+    var cv=document.getElementById("chart"), dpr=window.devicePixelRatio||1;
+    var W=cv.clientWidth, H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr;
+    var c=cv.getContext("2d"); c.scale(dpr,dpr); c.clearRect(0,0,W,H);
+    var lo=Math.min.apply(null,hist), hi=Math.max.apply(null,hist);
+    if(hi-lo<0.02){var m=(hi+lo)/2; lo=m-0.01; hi=m+0.01;}
+    var pad=(hi-lo)*0.1; lo-=pad; hi+=pad;
+    var L=52,R=14,T=14,B=26, pw=W-L-R, ph=H-T-B;
+    c.strokeStyle="#26314f"; c.fillStyle="#9aa7c4"; c.font="12px system-ui"; c.lineWidth=1;
+    for(var g=0;g<=3;g++){var val=lo+(hi-lo)*g/3, y=T+ph-(val-lo)/(hi-lo)*ph;
+      c.beginPath(); c.moveTo(L,y); c.lineTo(W-R,y); c.stroke(); c.fillText(val.toFixed(3),4,y+4);}
+    c.fillText("0",L,H-8); c.fillText((hist.length-1)+" steps",W-R-62,H-8);
+    var n=hist.length;
+    c.strokeStyle="#ff7ad9"; c.fillStyle="#ff7ad9"; c.lineWidth=2.5; c.beginPath();
+    var dots=[], every=Math.max(1,Math.floor(n/12));
+    for(var s2=0;s2<n;s2++){
+      var px=L+(n===1?0:s2/(n-1))*pw, py=T+ph-(hist[s2]-lo)/(hi-lo)*ph;
+      if(s2===0) c.moveTo(px,py); else c.lineTo(px,py);
+      if(s2%every===0||s2===n-1) dots.push([px,py]);
+    }
+    c.stroke();
+    dots.forEach(function(d2){c.beginPath(); c.arc(d2[0],d2[1],3.5,0,6.2832); c.fill();});
+    c.fillStyle="#9aa7c4"; c.fillText("\u2191 higher is better",W-R-110,T+10);
+    document.getElementById("chartCap").textContent=
+      "Average log-likelihood (higher is better): started at "+hist[0].toFixed(3)+", now "+hist[n-1].toFixed(3)+
+      (n>2 && hist[n-1]<hist[0] ? ". It got WORSE: the step was too big and keeps jumping over the top." : ".");
+  }
+
+  function setBusy(b){
+    animating=b;
+    ["climb","chosen","reset","lr"].forEach(function(id){document.getElementById(id).disabled=b;});
+  }
+
+  document.getElementById("climb").addEventListener("click",function(){
+    if(animating) return;
+    var lr=parseFloat(document.getElementById("lr").value), done=0;
+    setBusy(true);
+    (function frame(){
+      for(var k=0;k<5&&done<STEPS;k++){stepOnce(lr);done++;}
+      render();
+      if(done<STEPS) requestAnimationFrame(frame); else setBusy(false);
+    })();
+  });
+  document.getElementById("chosen").addEventListener("click",function(){
+    th=ASSUMED.slice(); hist=[avgLL(th,trainIdx)]; render();
+  });
+  document.getElementById("reset").addEventListener("click",function(){
+    th=[0,0,0,0,0]; hist=[avgLL(th,trainIdx)]; render();
+  });
+  document.getElementById("open").addEventListener("click",function(){
+    if(testOpened) return; testOpened=true; this.disabled=true;
+    var acc=accuracy(th,testIdx), a=auc(th,testIdx), best=accuracy(ASSUMED,testIdx);
+    var pos=testIdx.filter(function(id){return Y[id]===1;}).length;
+    var base=Math.max(pos,testIdx.length-pos)/testIdx.length;
+    var verdict=acc>base+0.02?"The machine beats guessing the common answer.":"The machine is no better than always guessing the common answer. Try climbing more, or with a better step size.";
+    document.getElementById("testOut").innerHTML=
+      '<div class="stat"><b>'+(acc*100).toFixed(1)+'%</b>machine, right on test vendors</div>'+
+      '<div class="stat"><b>'+(base*100).toFixed(1)+'%</b>baseline: always guess the common answer</div>'+
+      '<div class="stat"><b>'+a.toFixed(2)+'</b>AUC (0.5 = guessing, 1 = perfect)</div>'+
+      '<div class="stat"><b>'+(best*100).toFixed(1)+'%</b>best possible, if the true weights were known</div>'+
+      '<div class="note">'+verdict+' Because the answers on this page are themselves random, even perfect weights cannot be right every time: the limit comes from how noisy repayment is, not only from the learning. And remember, these are simulated vendors.</div>';
+  });
+
+  window.addEventListener("resize",drawChart);
+  loadVendor(trainIdx[0]);
+})();
+</script>
+</body>
+</html>
